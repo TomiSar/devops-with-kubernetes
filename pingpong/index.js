@@ -31,15 +31,15 @@ const initDb = async () => {
 
 const server = http.createServer(async (req, res) => {
   try {
-    if (req.method === 'GET' && req.url === '/') {
-      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
-      res.end('OK\n');
-    } else if (req.method === 'GET' && req.url === '/pingpong') {
+    if (req.method === 'GET' && req.url === '/pingpong') {
       const result = await pool.query('SELECT count FROM pings WHERE id = 1');
       const current = result.rows[0].count;
       await pool.query('UPDATE pings SET count = count + 1 WHERE id = 1');
       res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end(`pong ${current}\n`);
+    } else if (req.method === 'GET' && req.url === '/') {
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('OK\n');
     } else if (req.method === 'GET' && req.url === '/pings') {
       const result = await pool.query('SELECT count FROM pings WHERE id = 1');
       const current = result.rows[0].count;
