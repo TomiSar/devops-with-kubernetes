@@ -2,7 +2,7 @@ const http = require('http');
 const { Pool } = require('pg');
 
 const PORT = process.env.PORT;
-const MAX_TODO_LENGTH = Number(process.env.MAX_TODO_LENGTH);
+const MAX_TODO_LENGTH = Number(process.env.MAX_TODO_LENGTH) || 140;
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -27,6 +27,8 @@ const initDb = async () => {
 };
 
 const server = http.createServer(async (req, res) => {
+  console.log(`${new Date().toISOString()} - ${req.method} ${req.url}`);
+
   try {
     if (req.method === 'GET' && req.url === '/todos') {
       const result = await pool.query('SELECT text FROM todos ORDER BY id ASC');
@@ -39,11 +41,16 @@ const server = http.createServer(async (req, res) => {
         body += chunk;
       });
       req.on('end', async () => {
+        console.log(`Incoming POST /todos body: ${body}`);
         try {
           const parsed = JSON.parse(body);
           const text =
             typeof parsed.todo === 'string' ? parsed.todo.trim() : '';
+
           if (!text || text.length > MAX_TODO_LENGTH) {
+            console.error(
+              `Blocked todo (length ${text.length} > ${MAX_TODO_LENGTH}): ${text}`,
+            );
             res.writeHead(400, { 'Content-Type': 'application/json' });
             res.end(
               JSON.stringify({
@@ -52,12 +59,15 @@ const server = http.createServer(async (req, res) => {
             );
             return;
           }
+
           await pool.query('INSERT INTO todos (text) VALUES ($1)', [text]);
+          console.log(`Saved todo: ${text}`);
           res.writeHead(201, {
             'Content-Type': 'application/json; charset=utf-8',
           });
           res.end(JSON.stringify({ todo: text }));
         } catch (err) {
+          console.error('POST /todos error:', err.message);
           res.writeHead(400, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify({ error: 'Invalid JSON or DB error' }));
         }
