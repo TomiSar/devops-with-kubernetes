@@ -49,5 +49,4 @@
 
 ### Part 4
 
-- [4.1.](https://github.com/TomiSar/devops-with-kubernetes/tree/4.1/log_output)
 - [4.1.](https://github.com/TomiSar/devops-with-kubernetes/tree/4.1/pingpong)
