@@ -38,3 +38,9 @@ When choosing how to run a database for a Kubernetes application, the two main o
 ### Conclusion
 
 For most production workloads, **DBaaS** is preferred because the savings in engineering time, automated maintenance, and reliable backups outweigh the higher infrastructure cost. **DIY** is best suited when strict cloud portability, custom database modifications, or tight infrastructure budgets with experienced DevOps staff are required.
+
+## Exercise 3.12: GKE Application Logs
+
+In GKE, container logs are collected automatically to Google Cloud Logging (Logs Explorer). The logs for creating a new todo can be filtered using the following LQL query:
+
+text resource.type="k8s_container" resource.labels.namespace_name="project" resource.labels.container_name="todo-backend"
