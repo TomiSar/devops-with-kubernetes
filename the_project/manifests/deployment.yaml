@@ -5,6 +5,8 @@ metadata:
   namespace: project
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: todo-app
@@ -19,7 +21,7 @@ spec:
             claimName: project-pvc
       containers:
         - name: todo-app
-          image: 0455/todo-app:2.6
+          image: PROJECT/APP_IMAGE
           env:
             - name: PORT
               valueFrom:

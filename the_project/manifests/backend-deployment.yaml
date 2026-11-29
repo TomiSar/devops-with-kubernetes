@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: todo-backend
-          image: 0455/todo-backend:2.8
+          image: PROJECT/BACKEND_IMAGE
           env:
             - name: PORT
               valueFrom:
