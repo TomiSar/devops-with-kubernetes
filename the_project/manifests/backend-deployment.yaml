@@ -16,6 +16,13 @@ spec:
       containers:
         - name: todo-backend
           image: PROJECT/BACKEND_IMAGE
+          resources:
+            requests:
+              cpu: '50m'
+              memory: '64Mi'
+            limits:
+              cpu: '150m'
+              memory: '128Mi'
           env:
             - name: PORT
               valueFrom:
