@@ -12,6 +12,7 @@ resources:
   - manifests/deployment.yaml
   - manifests/ingress.yaml
   - manifests/cronjob.yaml
+  - manifests/backup-cronjob.yaml
   - manifests/pvc.yaml
 images:
   - name: PROJECT/APP_IMAGE

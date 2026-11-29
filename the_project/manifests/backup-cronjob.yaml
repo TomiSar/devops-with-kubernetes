@@ -1,0 +1,31 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: todo-db-backup
+  namespace: project
+spec:
+  schedule: '0 0 * * *'
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+            - name: db-backup
+              image: 0455/todo-backup:3.10
+              env:
+                - name: DATABASE_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: todo-db-secret
+                      key: DATABASE_URL
+                - name: BUCKET_NAME
+                  value: 'dwk-todo-backups'
+              volumeMounts:
+                - name: gcp-key
+                  mountPath: /var/secrets/google
+                  readOnly: true
+          volumes:
+            - name: gcp-key
+              secret:
+                secretName: storage-sa-key
+          restartPolicy: OnFailure
