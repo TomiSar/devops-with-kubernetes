@@ -24,6 +24,23 @@ const getPings = () =>
       });
   });
 
+const checkPingPongHealth = () =>
+  new Promise((resolve, reject) => {
+    const req = http.get(PINGPONG_URL, (res) => {
+      res.resume();
+      if (res.statusCode === 200) {
+        resolve();
+      } else {
+        reject(new Error(`Unexpected status code: ${res.statusCode}`));
+      }
+    });
+
+    req.on('error', (err) => reject(err));
+    req.setTimeout(2000, () => {
+      req.destroy(new Error('Request timeout'));
+    });
+  });
+
 const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && req.url === '/') {
     try {
@@ -44,6 +61,16 @@ const server = http.createServer(async (req, res) => {
     } catch (err) {
       res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Status file not ready yet\n');
+    }
+  } else if (req.method === 'GET' && req.url === '/healthz') {
+    try {
+      await checkPingPongHealth();
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('OK\n');
+    } catch (err) {
+      console.error('Readiness check failed:', err.message);
+      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Ping-pong service not ready\n');
     }
   } else {
     res.writeHead(404, { 'Content-Type': 'text/plain' });

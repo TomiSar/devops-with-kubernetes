@@ -42,6 +42,10 @@ const server = http.createServer(async (req, res) => {
       const current = result.rows[0].count;
       res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end(`${current}`);
+    } else if (req.method === 'GET' && req.url === '/healthz') {
+      await pool.query('SELECT 1');
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('OK\n');
     } else {
       res.writeHead(404, { 'Content-Type': 'text/plain' });
       res.end('Not Found\n');

@@ -29,15 +29,21 @@ spec:
             - name: shared-logs
               mountPath: /usr/src/app/files
         - name: log-output-reader
-          image: 0455/log-output-reader:2.5
+          image: 0455/log-output-reader:4.1
           env:
-            - name: PORT
-              value: '3000'
             - name: MESSAGE
               valueFrom:
                 configMapKeyRef:
                   name: log-output-config
                   key: MESSAGE
+            - name: PINGPONG_URL
+              value: 'http://pingpong-svc/pings'
+          readinessProbe:
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            httpGet:
+              path: /healthz
+              port: 3000
           volumeMounts:
             - name: shared-logs
               mountPath: /usr/src/app/files
