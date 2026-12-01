@@ -14,8 +14,13 @@ const initDb = async () => {
       await pool.query(`
         CREATE TABLE IF NOT EXISTS todos (
           id SERIAL PRIMARY KEY,
-          text VARCHAR(140) NOT NULL
+          text VARCHAR(140) NOT NULL,
+          done BOOLEAN NOT NULL DEFAULT FALSE
         );
+      `);
+      await pool.query(`
+        ALTER TABLE todos
+        ADD COLUMN IF NOT EXISTS done BOOLEAN NOT NULL DEFAULT FALSE;
       `);
       console.log('Todos database initialized successfully');
       break;
@@ -31,14 +36,11 @@ const server = http.createServer(async (req, res) => {
 
   try {
     if (req.method === 'GET' && req.url === '/todos') {
-      const result = await pool.query('SELECT text FROM todos ORDER BY id ASC');
-      const todos = result.rows.map((row) => row.text);
+      const result = await pool.query(
+        'SELECT id, text, done FROM todos ORDER BY id ASC',
+      );
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify(todos));
-    } else if (req.method === 'GET' && req.url === '/healthz') {
-      await pool.query('SELECT 1');
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ status: 'ok' }));
+      res.end(JSON.stringify(result.rows));
     } else if (req.method === 'POST' && req.url === '/todos') {
       let body = '';
       req.on('data', (chunk) => {
@@ -64,18 +66,47 @@ const server = http.createServer(async (req, res) => {
             return;
           }
 
-          await pool.query('INSERT INTO todos (text) VALUES ($1)', [text]);
+          const result = await pool.query(
+            'INSERT INTO todos (text, done) VALUES ($1, FALSE) RETURNING id, text, done',
+            [text],
+          );
           console.log(`Saved todo: ${text}`);
           res.writeHead(201, {
             'Content-Type': 'application/json; charset=utf-8',
           });
-          res.end(JSON.stringify({ todo: text }));
+          res.end(JSON.stringify(result.rows[0]));
         } catch (err) {
           console.error('POST /todos error:', err.message);
           res.writeHead(400, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify({ error: 'Invalid JSON or DB error' }));
         }
       });
+    } else if (req.method === 'PUT' && req.url.startsWith('/todos/')) {
+      const id = Number(req.url.split('/')[2]);
+      if (!Number.isInteger(id)) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Invalid todo ID' }));
+        return;
+      }
+
+      const result = await pool.query(
+        'UPDATE todos SET done = TRUE WHERE id = $1 RETURNING id, text, done',
+        [id],
+      );
+
+      if (result.rows.length === 0) {
+        res.writeHead(404, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Todo not found' }));
+        return;
+      }
+
+      console.log(`Marked todo ${id} as done`);
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify(result.rows[0]));
+    } else if (req.method === 'GET' && req.url === '/healthz') {
+      await pool.query('SELECT 1');
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ status: 'ok' }));
     } else {
       res.writeHead(404, { 'Content-Type': 'text/plain' });
       res.end('Not Found\n');

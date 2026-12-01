@@ -17,7 +17,7 @@ resources:
 images:
   - name: PROJECT/APP_IMAGE
     newName: 0455/todo-app
-    newTag: '4.2'
+    newTag: '4.5'
   - name: PROJECT/BACKEND_IMAGE
     newName: 0455/todo-backend
-    newTag: '4.2'
+    newTag: '4.5'

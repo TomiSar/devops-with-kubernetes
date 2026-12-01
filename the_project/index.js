@@ -115,14 +115,18 @@ const server = http.createServer(async (req, res) => {
         <head>
           <title>The Project</title>
           <style>
-            body { font-family: sans-serif; max-width: 600px; margin: 2rem auto; text-align: center; color: #222; }
-            img { max-width: 300px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); margin-bottom: 1.5rem; }
-            form { display: flex; gap: 0.5rem; justify-content: center; margin-bottom: 2rem; }
-            input[type="text"] { flex: 1; padding: 0.6rem 0.8rem; font-size: 1rem; border: 2px solid #2e8b57; border-radius: 6px; }
-            button { padding: 0.6rem 1.2rem; font-size: 1rem; background-color: #3cb371; color: white; border: none; border-radius: 6px; cursor: pointer; }
+            body { font-family: sans-serif; max-width: 700px; margin: 2rem auto; text-align: center; color: #222; }
+            img { max-width: 240px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); margin-bottom: 1.5rem; }
+            form { display: flex; gap: 0.5rem; justify-content: center; margin-bottom: 2rem; max-width: 500px; margin-left: auto; margin-right: auto; }
+            input[type="text"] { flex: 1; padding: 0.6rem 0.8rem; font-size: 1rem; border: 1px solid #ccc; border-radius: 6px; }
+            button { padding: 0.6rem 1.2rem; font-size: 0.95rem; background-color: #3cb371; color: white; border: none; border-radius: 6px; cursor: pointer; }
+            button.mark-done-btn { background-color: #1976d2; padding: 0.45rem 0.9rem; font-size: 0.85rem; }
             button.break-btn { background-color: #dc2626; margin-top: 2rem; }
             ul { list-style: none; padding: 0; text-align: left; }
-            li { background: #f8f9fa; border-left: 4px solid #3cb371; padding: 0.8rem 1rem; margin-bottom: 0.6rem; border-radius: 4px; }
+            li { display: flex; justify-content: space-between; align-items: center; background: #f8f9fa; border: 1px solid #e5e7eb; border-left: 4px solid #3cb371; padding: 0.9rem 1.1rem; margin-bottom: 0.7rem; border-radius: 6px; }
+            li.done { border-left-color: #9ca3af; }
+            li.done span.todo-text { text-decoration: line-through; color: #6b7280; }
+            span.done-label { color: #2e7d32; font-weight: bold; font-size: 0.95rem; }
           </style>
         </head>
         <body>
@@ -144,13 +148,38 @@ const server = http.createServer(async (req, res) => {
             const inputEl = document.getElementById('todo-input');
             const breakBtn = document.getElementById('break-btn');
 
+            const markDone = async (id) => {
+              await fetch(\`\${API_PATH}/\${id}\`, { method: 'PUT' });
+              await loadTodos();
+            };
+
             const loadTodos = async () => {
               const res = await fetch(API_PATH);
               const todos = await res.json();
               listEl.innerHTML = '';
-              todos.forEach((t) => {
+              todos.forEach((item) => {
                 const li = document.createElement('li');
-                li.textContent = t;
+                if (item.done) li.className = 'done';
+
+                const textSpan = document.createElement('span');
+                textSpan.className = 'todo-text';
+                textSpan.textContent = item.text;
+                li.appendChild(textSpan);
+
+                if (item.done) {
+                  const doneSpan = document.createElement('span');
+                  doneSpan.className = 'done-label';
+                  doneSpan.textContent = 'Done';
+                  li.appendChild(doneSpan);
+                } else {
+                  const btn = document.createElement('button');
+                  btn.type = 'button';
+                  btn.className = 'mark-done-btn';
+                  btn.textContent = 'Mark done';
+                  btn.addEventListener('click', () => markDone(item.id));
+                  li.appendChild(btn);
+                }
+
                 listEl.appendChild(li);
               });
             };
