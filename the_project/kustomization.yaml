@@ -8,6 +8,7 @@ resources:
   - manifests/db-statefulset.yaml
   - manifests/backend-service.yaml
   - manifests/backend-deployment.yaml
+  - manifests/broadcaster-deployment.yaml
   - manifests/service.yaml
   - manifests/deployment.yaml
   - manifests/ingress.yaml
@@ -20,4 +21,7 @@ images:
     newTag: '4.5'
   - name: PROJECT/BACKEND_IMAGE
     newName: 0455/todo-backend
-    newTag: '4.5'
+    newTag: '4.6'
+  - name: PROJECT/BROADCASTER_IMAGE
+    newName: 0455/todo-broadcaster
+    newTag: '4.6'

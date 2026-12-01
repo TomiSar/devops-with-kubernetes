@@ -1,12 +1,30 @@
 const http = require('http');
 const { Pool } = require('pg');
+const { connect, StringCodec } = require('nats');
 
 const PORT = process.env.PORT;
 const MAX_TODO_LENGTH = Number(process.env.MAX_TODO_LENGTH) || 140;
+const NATS_URL = process.env.NATS_URL || 'nats://my-nats.default:4222';
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
 });
+
+const sc = StringCodec();
+let nc = null;
+
+const initNats = async () => {
+  while (true) {
+    try {
+      nc = await connect({ servers: NATS_URL });
+      console.log(`Connected to NATS at ${NATS_URL}`);
+      break;
+    } catch (err) {
+      console.error('Waiting for NATS...', err.message);
+      await new Promise((r) => setTimeout(r, 3000));
+    }
+  }
+};
 
 const initDb = async () => {
   while (true) {
@@ -29,6 +47,16 @@ const initDb = async () => {
       await new Promise((r) => setTimeout(r, 3000));
     }
   }
+};
+
+const publishEvent = (action, todo) => {
+  if (!nc) return;
+  const payload = JSON.stringify({
+    action,
+    todo,
+    message: `A todo was ${action}: "${todo.text}"`,
+  });
+  nc.publish('todos', sc.encode(payload));
 };
 
 const server = http.createServer(async (req, res) => {
@@ -70,11 +98,14 @@ const server = http.createServer(async (req, res) => {
             'INSERT INTO todos (text, done) VALUES ($1, FALSE) RETURNING id, text, done',
             [text],
           );
+          const createdTodo = result.rows[0];
+          publishEvent('created', createdTodo);
+
           console.log(`Saved todo: ${text}`);
           res.writeHead(201, {
             'Content-Type': 'application/json; charset=utf-8',
           });
-          res.end(JSON.stringify(result.rows[0]));
+          res.end(JSON.stringify(createdTodo));
         } catch (err) {
           console.error('POST /todos error:', err.message);
           res.writeHead(400, { 'Content-Type': 'application/json' });
@@ -100,9 +131,12 @@ const server = http.createServer(async (req, res) => {
         return;
       }
 
+      const updatedTodo = result.rows[0];
+      publishEvent('updated', updatedTodo);
+
       console.log(`Marked todo ${id} as done`);
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify(result.rows[0]));
+      res.end(JSON.stringify(updatedTodo));
     } else if (req.method === 'GET' && req.url === '/healthz') {
       await pool.query('SELECT 1');
       res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -118,7 +152,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-initDb().then(() => {
+Promise.all([initDb(), initNats()]).then(() => {
   server.listen(PORT, () => {
     console.log(`Server started in port ${PORT}`);
   });
