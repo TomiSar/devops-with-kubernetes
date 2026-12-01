@@ -54,3 +54,4 @@
 - [4.3.](https://github.com/TomiSar/devops-with-kubernetes/tree/4.3/the_project)
 - [4.4.](https://github.com/TomiSar/devops-with-kubernetes/tree/4.4/pingpong)
 - [4.5.](https://github.com/TomiSar/devops-with-kubernetes/tree/4.5/the_project)
+- [4.6.](https://github.com/TomiSar/devops-with-kubernetes/tree/4.6/the_project)
