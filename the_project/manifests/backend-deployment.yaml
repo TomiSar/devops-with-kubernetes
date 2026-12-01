@@ -16,6 +16,18 @@ spec:
       containers:
         - name: todo-backend
           image: PROJECT/BACKEND_IMAGE
+          readinessProbe:
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            httpGet:
+              path: /healthz
+              port: 3000
+          livenessProbe:
+            initialDelaySeconds: 15
+            periodSeconds: 5
+            httpGet:
+              path: /healthz
+              port: 3000
           resources:
             requests:
               cpu: '50m'

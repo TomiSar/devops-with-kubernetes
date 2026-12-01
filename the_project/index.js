@@ -10,11 +10,14 @@ const IMAGE_FILE = process.env.IMAGE_FILE;
 const CACHE_DURATION_MS =
   Number(process.env.CACHE_DURATION_MINUTES) * 60 * 1000;
 const TODOS_API_PATH = process.env.TODOS_API_PATH;
+const BACKEND_HEALTH_URL =
+  process.env.BACKEND_HEALTH_URL || 'http://todo-backend-svc:2345/healthz';
 
 const imagePath = path.join(IMAGE_DIR, IMAGE_FILE);
 fs.mkdirSync(IMAGE_DIR, { recursive: true });
 
 let isFetching = false;
+let isHealthy = true;
 
 const downloadImage = (url) => {
   if (isFetching) return;
@@ -71,10 +74,39 @@ const ensureImage = () => {
   return true;
 };
 
+const checkBackendHealth = () =>
+  new Promise((resolve, reject) => {
+    const req = http.get(BACKEND_HEALTH_URL, (res) => {
+      res.resume();
+      if (res.statusCode === 200) {
+        resolve();
+      } else {
+        reject(new Error(`Backend returned ${res.statusCode}`));
+      }
+    });
+    req.on('error', (err) => reject(err));
+    req.setTimeout(2000, () => req.destroy(new Error('Backend timeout')));
+  });
+
 ensureImage();
 
-const server = http.createServer((req, res) => {
+const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && req.url === '/') {
+    if (!isHealthy) {
+      res.writeHead(503, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(`
+        <!DOCTYPE html>
+        <html>
+          <head><title>System Failure</title></head>
+          <body style="font-family: sans-serif; text-align: center; margin-top: 4rem; color: #b91c1c;">
+            <h1>System Failure</h1>
+            <p>The Todo App is currently unhealthy. Please wait for recovery.</p>
+          </body>
+        </html>
+      `);
+      return;
+    }
+
     ensureImage();
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(`
@@ -88,6 +120,7 @@ const server = http.createServer((req, res) => {
             form { display: flex; gap: 0.5rem; justify-content: center; margin-bottom: 2rem; }
             input[type="text"] { flex: 1; padding: 0.6rem 0.8rem; font-size: 1rem; border: 2px solid #2e8b57; border-radius: 6px; }
             button { padding: 0.6rem 1.2rem; font-size: 1rem; background-color: #3cb371; color: white; border: none; border-radius: 6px; cursor: pointer; }
+            button.break-btn { background-color: #dc2626; margin-top: 2rem; }
             ul { list-style: none; padding: 0; text-align: left; }
             li { background: #f8f9fa; border-left: 4px solid #3cb371; padding: 0.8rem 1rem; margin-bottom: 0.6rem; border-radius: 4px; }
           </style>
@@ -102,11 +135,14 @@ const server = http.createServer((req, res) => {
           <h2>Todos</h2>
           <ul id="todo-list"></ul>
 
+          <button id="break-btn" class="break-btn" type="button">break the app</button>
+
           <script>
             const API_PATH = ${JSON.stringify(TODOS_API_PATH)};
             const listEl = document.getElementById('todo-list');
             const formEl = document.getElementById('todo-form');
             const inputEl = document.getElementById('todo-input');
+            const breakBtn = document.getElementById('break-btn');
 
             const loadTodos = async () => {
               const res = await fetch(API_PATH);
@@ -132,6 +168,11 @@ const server = http.createServer((req, res) => {
               await loadTodos();
             });
 
+            breakBtn.addEventListener('click', async () => {
+              await fetch('/break', { method: 'POST' });
+              window.location.reload();
+            });
+
             loadTodos();
           </script>
         </body>
@@ -148,10 +189,25 @@ const server = http.createServer((req, res) => {
       res.writeHead(503, { 'Content-Type': 'text/plain' });
       res.end('Image is being downloaded, please refresh\n');
     }
-  } else if (req.method === 'GET' && req.url === '/crash') {
-    res.writeHead(200, { 'Content-Type': 'text/plain' });
-    res.end('Shutting down container...\n');
-    setTimeout(() => process.exit(1), 100);
+  } else if (req.method === 'POST' && req.url === '/break') {
+    isHealthy = false;
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ status: 'broken' }));
+  } else if (req.method === 'GET' && req.url === '/healthz') {
+    if (!isHealthy) {
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ status: 'unhealthy' }));
+      return;
+    }
+
+    try {
+      await checkBackendHealth();
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ status: 'ok' }));
+    } catch (err) {
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ status: 'backend unreachable' }));
+    }
   } else {
     res.writeHead(404, { 'Content-Type': 'text/plain' });
     res.end('Not Found\n');

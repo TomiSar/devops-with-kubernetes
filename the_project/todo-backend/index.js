@@ -35,6 +35,10 @@ const server = http.createServer(async (req, res) => {
       const todos = result.rows.map((row) => row.text);
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify(todos));
+    } else if (req.method === 'GET' && req.url === '/healthz') {
+      await pool.query('SELECT 1');
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ status: 'ok' }));
     } else if (req.method === 'POST' && req.url === '/todos') {
       let body = '';
       req.on('data', (chunk) => {
