@@ -1,33 +1,25 @@
-name: Release and deploy project
+name: Build and update config repo
 
 on:
   push:
+    branches:
+      - master
     paths:
       - 'the_project/**'
 
 env:
-  PROJECT_ID: ${{ secrets.GKE_PROJECT }}
-  GKE_CLUSTER: dwk-cluster
-  GKE_ZONE: europe-north1-b
   APP_IMAGE: 0455/todo-app
   BACKEND_IMAGE: 0455/todo-backend
+  BROADCASTER_IMAGE: 0455/todo-broadcaster
 
 jobs:
-  build-publish-deploy:
-    name: Build, Publish and Deploy
+  build-and-update-config:
+    name: Build Images and Update Config Repo
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout code repo
         uses: actions/checkout@v4
-
-      - name: Set target namespace
-        run: |
-          if [ "${{ github.ref_name }}" = "master" ] || [ "${{ github.ref_name }}" = "main" ]; then
-            echo "NAMESPACE=project" >> $GITHUB_ENV
-          else
-            echo "NAMESPACE=${{ github.ref_name }}" >> $GITHUB_ENV
-          fi
 
       - name: Log in to Docker Hub
         uses: docker/login-action@v3
@@ -49,29 +41,35 @@ jobs:
           push: true
           tags: ${{ env.BACKEND_IMAGE }}:${{ github.sha }}
 
-      - name: Authenticate to Google Cloud
-        uses: google-github-actions/auth@v2
+      - name: Build and push todo-broadcaster
+        uses: docker/build-push-action@v6
         with:
-          credentials_json: ${{ secrets.GKE_SA_KEY }}
+          context: ./the_project/broadcaster
+          push: true
+          tags: ${{ env.BROADCASTER_IMAGE }}:${{ github.sha }}
 
-      - name: Set up Cloud SDK
-        uses: google-github-actions/setup-gcloud@v2
-
-      - name: Get GKE credentials
-        uses: google-github-actions/get-gke-credentials@v2
+      - name: Checkout config repo
+        uses: actions/checkout@v4
         with:
-          cluster_name: ${{ env.GKE_CLUSTER }}
-          location: ${{ env.GKE_ZONE }}
+          repository: TomiSar/dwk-project-config
+          token: ${{ secrets.CONFIG_REPO_TOKEN }}
+          path: config-repo
 
       - name: Set up Kustomize
         uses: imranismail/setup-kustomize@v2
 
-      - name: Deploy with Kustomize
-        working-directory: ./the_project
+      - name: Update image tags in config repo
+        working-directory: ./config-repo/base
         run: |
-          kustomize edit set namespace ${{ env.NAMESPACE }}
           kustomize edit set image PROJECT/APP_IMAGE=${{ env.APP_IMAGE }}:${{ github.sha }}
           kustomize edit set image PROJECT/BACKEND_IMAGE=${{ env.BACKEND_IMAGE }}:${{ github.sha }}
-          kubectl apply -k .
-          kubectl rollout status deployment/todo-app-dep -n ${{ env.NAMESPACE }}
-          kubectl rollout status deployment/todo-backend-dep -n ${{ env.NAMESPACE }}
+          kustomize edit set image PROJECT/BROADCASTER_IMAGE=${{ env.BROADCASTER_IMAGE }}:${{ github.sha }}
+
+      - name: Commit and push updated manifests
+        working-directory: ./config-repo
+        run: |
+          git config user.name "GitHub Actions"
+          git config user.email "actions@github.com"
+          git add .
+          git commit -m "Update images to ${{ github.sha }}" || exit 0
+          git push
