@@ -7,7 +7,7 @@ spec:
   project: default
   source:
     repoURL: https://github.com/TomiSar/devops-with-kubernetes.git
-    targetRevision: '*'
+    targetRevision: '4.9'
     path: the_project/overlays/production
   destination:
     server: https://kubernetes.default.svc
