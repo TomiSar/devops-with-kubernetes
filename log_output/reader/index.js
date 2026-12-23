@@ -7,6 +7,7 @@ const statusPath = path.join('/usr/src/app/files', 'output.txt');
 const infoPath = path.join('/usr/src/app/config', 'information.txt');
 const PINGPONG_URL =
   process.env.PINGPONG_URL || 'http://pingpong-svc:2345/pings';
+const GREETER_URL = process.env.GREETER_URL || 'http://greeter-svc';
 
 const getPings = () =>
   new Promise((resolve) => {
@@ -41,11 +42,28 @@ const checkPingPongHealth = () =>
     });
   });
 
+const getGreeting = () =>
+  new Promise((resolve) => {
+    http
+      .get(GREETER_URL, (res) => {
+        let data = '';
+        res.on('data', (chunk) => {
+          data += chunk;
+        });
+        res.on('end', () => resolve(data.trim() || 'No greeting'));
+      })
+      .on('error', (err) => {
+        console.error('Error fetching greeting:', err.message);
+        resolve('Greeter unavailable');
+      });
+  });
+
 const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && req.url === '/') {
     try {
       const status = fs.readFileSync(statusPath, 'utf8').trim();
       const count = await getPings();
+      const greeting = await getGreeting();
       const fileContent = fs.existsSync(infoPath)
         ? fs.readFileSync(infoPath, 'utf8').trim()
         : '';
@@ -56,7 +74,8 @@ const server = http.createServer(async (req, res) => {
         `file content: ${fileContent}\n` +
           `env variable: MESSAGE=${message}\n` +
           `${status}.\n` +
-          `Ping / Pongs: ${count}\n`,
+          `Ping / Pongs: ${count}\n` +
+          `greetings: ${greeting}\n`,
       );
     } catch (err) {
       res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8' });
