@@ -64,4 +64,4 @@
 ### Part 5
 
 - [5.1.](https://github.com/TomiSar/devops-with-kubernetes/tree/5.1/dummysite)
-- [5.2.](https://github.com/TomiSar/devops-with-kubernetes/tree/5.1/istio)
+- [5.2.](https://github.com/TomiSar/devops-with-kubernetes/tree/5.2/istio)
