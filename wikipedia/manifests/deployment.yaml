@@ -1,0 +1,68 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wikipedia-dep
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: wikipedia
+  template:
+    metadata:
+      labels:
+        app: wikipedia
+    spec:
+      volumes:
+        - name: html-volume
+          emptyDir: {}
+      initContainers:
+        - name: fetch-kubernetes-wiki
+          image: curlimages/curl:8.11.1
+          command:
+            - sh
+            - -c
+            - |
+              curl -sL -A "Mozilla/5.0 (DevOpsWithKubernetes)" \
+                "https://en.wikipedia.org/wiki/Kubernetes" \
+                -o /usr/share/nginx/html/index.html
+          volumeMounts:
+            - name: html-volume
+              mountPath: /usr/share/nginx/html
+      containers:
+        - name: nginx
+          image: nginx:alpine
+          ports:
+            - containerPort: 80
+          volumeMounts:
+            - name: html-volume
+              mountPath: /usr/share/nginx/html
+        - name: random-wiki-sidecar
+          image: curlimages/curl:8.11.1
+          command:
+            - sh
+            - -c
+            - |
+              while true; do
+                SLEEP_SEC=$((300 + RANDOM % 601))
+                echo "Sleeping for ${SLEEP_SEC} seconds..."
+                sleep "${SLEEP_SEC}"
+                echo "Fetching random Wikipedia page..."
+                curl -sL -A "Mozilla/5.0 (DevOpsWithKubernetes)" \
+                  "https://en.wikipedia.org/wiki/Special:Random" \
+                  -o /usr/share/nginx/html/index.html.tmp && \
+                mv /usr/share/nginx/html/index.html.tmp /usr/share/nginx/html/index.html
+              done
+          volumeMounts:
+            - name: html-volume
+              mountPath: /usr/share/nginx/html
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: wikipedia-svc
+spec:
+  selector:
+    app: wikipedia
+  ports:
+    - port: 80
+      targetPort: 80

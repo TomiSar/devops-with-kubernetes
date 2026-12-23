@@ -66,3 +66,4 @@
 - [5.1.](https://github.com/TomiSar/devops-with-kubernetes/tree/5.1/dummysite)
 - [5.2.](https://github.com/TomiSar/devops-with-kubernetes/tree/5.2/istio)
 - [5.3.](https://github.com/TomiSar/devops-with-kubernetes/tree/5.3/istio)
+- [5.4.](https://github.com/TomiSar/devops-with-kubernetes/tree/5.4/wikipedia)
