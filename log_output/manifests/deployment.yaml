@@ -37,7 +37,7 @@ spec:
                   name: log-output-config
                   key: MESSAGE
             - name: PINGPONG_URL
-              value: 'http://pingpong-svc/pings'
+              value: 'http://cluster.local'
           readinessProbe:
             initialDelaySeconds: 10
             periodSeconds: 5

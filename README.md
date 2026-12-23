@@ -88,3 +88,4 @@ For this comparison, **Rancher** is chosen as the "better" Kubernetes management
   - While **OpenShift** provides a comprehensive, opinionated "batteries-included" developer platform with strict enterprise security defaults out of the box, **Rancher** is the better choice for teams that value upstream compatibility, multi-cloud freedom, and lower operational and licensing overhead.
 
 - [5.6.](https://github.com/TomiSar/devops-with-kubernetes/tree/5.6/knative)
+- [5.7.](https://github.com/TomiSar/devops-with-kubernetes/tree/5.7/pingpong)
